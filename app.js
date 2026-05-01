@@ -124,7 +124,7 @@ function bindEvents() {
     if (!button || button.dataset.unit === state.units) return;
     state.units = button.dataset.unit;
     $$(".unit-toggle button").forEach((item) => item.classList.toggle("is-active", item === button));
-    loadLocation(state.location);
+    render();
   });
 
   $("#refresh-button").addEventListener("click", () => loadLocation(state.location));
@@ -272,9 +272,9 @@ async function fetchForecast(location) {
     daily: "sunrise,sunset",
     timezone: "auto",
     forecast_days: "4",
-    temperature_unit: state.units === "fahrenheit" ? "fahrenheit" : "celsius",
-    wind_speed_unit: state.units === "fahrenheit" ? "mph" : "kmh",
-    precipitation_unit: state.units === "fahrenheit" ? "inch" : "mm",
+    temperature_unit: "fahrenheit",
+    wind_speed_unit: "mph",
+    precipitation_unit: "inch",
   });
   return fetchJson(url);
 }
@@ -368,7 +368,7 @@ function render() {
   renderShellLocation(best, current);
   renderNow(current, activity);
   renderWindows(windows, activity);
-  renderFactors(best, current, activity);
+  renderFactors(current, activity);
   renderTimeline(scored.slice(0, 48), activity);
   renderFitMatrix();
   renderDailyOutlook(scored, activity);
@@ -434,13 +434,11 @@ function renderWindows(windows, activity) {
     .join("");
 }
 
-function renderFactors(best, current, activity) {
-  const target = best || { hours: [current], score: current.fit.score, notes: current.fit.notes };
+function renderFactors(current, activity) {
+  const target = { hours: [current], score: current.fit.score, notes: current.fit.notes };
   const averages = averageWindow(target.hours);
   const factors = factorScores(averages, activity);
-  $("#factor-title").textContent = best
-    ? `${Math.round(best.score)}/100 at ${formatClock(best.start.time)}`
-    : `${Math.round(current.fit.score)}/100 right now`;
+  $("#factor-title").textContent = `${Math.round(current.fit.score)}/100 right now`;
 
   $("#factor-bars").innerHTML = factors
     .map(
@@ -747,9 +745,9 @@ function groupByDay(hours) {
 function buildDemoHourly(location) {
   const now = new Date();
   now.setMinutes(0, 0, 0);
-  const baseTemp = state.units === "fahrenheit" ? 68 : 20;
-  const swing = state.units === "fahrenheit" ? 13 : 7;
-  const windBase = state.units === "fahrenheit" ? 9 : 14;
+  const baseTemp = 68;
+  const swing = 13;
+  const windBase = 9;
   const hours = [];
 
   for (let index = 0; index < 96; index += 1) {
@@ -828,7 +826,7 @@ function humidityDiscomfort(humidity, activity) {
 }
 
 function precipAmountWeight() {
-  return state.units === "fahrenheit" ? 260 : 11;
+  return 260;
 }
 
 function metricMarkup(label, value) {
@@ -862,12 +860,22 @@ function aqiLabel(value) {
 
 function formatTemp(value) {
   if (value == null || Number.isNaN(value)) return "n/a";
-  return `${Math.round(value)}°${state.units === "fahrenheit" ? "F" : "C"}`;
+  const displayValue = state.units === "fahrenheit" ? value : fahrenheitToCelsius(value);
+  return `${Math.round(displayValue)}°${state.units === "fahrenheit" ? "F" : "C"}`;
 }
 
 function formatWind(value) {
   if (value == null || Number.isNaN(value)) return "n/a";
-  return `${Math.round(value)} ${state.units === "fahrenheit" ? "mph" : "km/h"}`;
+  const displayValue = state.units === "fahrenheit" ? value : milesToKilometers(value);
+  return `${Math.round(displayValue)} ${state.units === "fahrenheit" ? "mph" : "km/h"}`;
+}
+
+function fahrenheitToCelsius(value) {
+  return ((value - 32) * 5) / 9;
+}
+
+function milesToKilometers(value) {
+  return value * 1.60934;
 }
 
 function formatClock(iso) {
