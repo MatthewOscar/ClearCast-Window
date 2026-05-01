@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="ClearCast Window ranks the best upcoming outdoor windows using live weather and air quality APIs."
+    />
+    <title>ClearCast Window</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <svg class="svg-defs" aria-hidden="true">
+      <symbol id="icon-search" viewBox="0 0 24 24">
+        <path d="m21 21-4.3-4.3" />
+        <circle cx="11" cy="11" r="7" />
+      </symbol>
+      <symbol id="icon-location" viewBox="0 0 24 24">
+        <path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z" />
+        <circle cx="12" cy="9" r="2.4" />
+      </symbol>
+      <symbol id="icon-refresh" viewBox="0 0 24 24">
+        <path d="M20 11a8.1 8.1 0 0 0-14.7-4" />
+        <path d="M4 4v5h5" />
+        <path d="M4 13a8.1 8.1 0 0 0 14.7 4" />
+        <path d="M20 20v-5h-5" />
+      </symbol>
+      <symbol id="icon-spark" viewBox="0 0 24 24">
+        <path d="M12 3 14.4 9.6 21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z" />
+      </symbol>
+    </svg>
+
+    <div class="app-shell">
+      <aside class="rail" aria-label="Project summary">
+        <a class="skip-link" href="#main">Skip to planner</a>
+
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg class="brand-icon"><use href="#icon-spark"></use></svg>
+          </div>
+          <div>
+            <h1>ClearCast Window</h1>
+            <p>Outdoor timing intelligence</p>
+          </div>
+        </div>
+
+        <section class="rail-section">
+          <p class="rail-label">Live Place</p>
+          <strong id="rail-location">Loading</strong>
+          <span id="rail-region">Open-Meteo data source</span>
+        </section>
+
+        <section class="rail-section rail-stats" aria-label="Current score summary">
+          <div>
+            <span>Best Fit</span>
+            <strong id="rail-best-score">--</strong>
+          </div>
+          <div>
+            <span>Top Window</span>
+            <strong id="rail-next-window">--</strong>
+          </div>
+          <div>
+            <span>Air</span>
+            <strong id="rail-air">--</strong>
+          </div>
+        </section>
+
+        <section class="rail-section">
+          <p class="rail-label">Free APIs</p>
+          <div class="source-stack">
+            <span>Geocoding</span>
+            <span>Forecast</span>
+            <span>Air Quality</span>
+          </div>
+        </section>
+
+        <section class="rail-section project-note">
+          <p>
+            Built for people choosing when to walk, ride, sit outside, or look up at night.
+          </p>
+        </section>
+      </aside>
+
+      <main id="main" class="workspace">
+        <header class="topbar">
+          <div class="headline">
+            <p class="eyebrow">Decision forecast</p>
+            <h2>Find the best time to go outside.</h2>
+            <p>
+              Live weather and AQI become ranked, explainable windows for real outdoor plans.
+            </p>
+          </div>
+
+          <form id="search-form" class="search-panel" autocomplete="off">
+            <label for="place-input">City or postal code</label>
+            <div class="search-row">
+              <input
+                id="place-input"
+                name="place"
+                type="search"
+                value="Chicago"
+                placeholder="Try Denver, Kyoto, or 60614"
+              />
+              <button class="primary-button" type="submit">
+                <svg class="icon"><use href="#icon-search"></use></svg>
+                <span>Search</span>
+              </button>
+            </div>
+            <button id="geo-button" class="ghost-button" type="button">
+              <svg class="icon"><use href="#icon-location"></use></svg>
+              <span>Use My Location</span>
+            </button>
+          </form>
+        </header>
+
+        <div id="search-results" class="search-results" hidden></div>
+
+        <section class="control-strip" aria-label="Planner controls">
+          <div id="activity-tabs" class="segmented" role="tablist" aria-label="Activity">
+            <button type="button" role="tab" aria-selected="true" data-activity="walk">
+              Walk
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-activity="ride">
+              Ride
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-activity="patio">
+              Patio
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-activity="stargaze">
+              Stargaze
+            </button>
+          </div>
+
+          <div class="right-controls">
+            <div class="unit-toggle" aria-label="Temperature unit">
+              <button type="button" class="is-active" data-unit="fahrenheit">F</button>
+              <button type="button" data-unit="celsius">C</button>
+            </div>
+            <button id="refresh-button" class="icon-button" type="button" aria-label="Refresh forecast">
+              <svg class="icon"><use href="#icon-refresh"></use></svg>
+            </button>
+          </div>
+        </section>
+
+        <div id="status-line" class="status-line" role="status" aria-live="polite">
+          Loading live forecast...
+        </div>
+
+        <section class="dashboard-grid" aria-label="Outdoor timing dashboard">
+          <article class="condition-panel panel">
+            <div class="panel-heading">
+              <div>
+                <p class="panel-kicker">Right Now</p>
+                <h3 id="now-title">Loading</h3>
+              </div>
+              <div id="score-ring" class="score-ring" style="--score-deg: 0deg; --score-color: #9aa1a9">
+                <strong>--</strong>
+                <span>fit</span>
+              </div>
+            </div>
+
+            <div class="weather-stage" aria-hidden="true">
+              <div id="stage-sky" class="stage-sky">
+                <span id="stage-glyph">~</span>
+              </div>
+              <div class="stage-line">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+            </div>
+
+            <dl id="now-metrics" class="metric-grid">
+              <div>
+                <dt>Temp</dt>
+                <dd>--</dd>
+              </div>
+              <div>
+                <dt>Rain</dt>
+                <dd>--</dd>
+              </div>
+              <div>
+                <dt>Wind</dt>
+                <dd>--</dd>
+              </div>
+              <div>
+                <dt>AQI</dt>
+                <dd>--</dd>
+              </div>
+            </dl>
+          </article>
+
+          <article class="best-panel panel">
+            <div class="panel-heading compact-heading">
+              <div>
+                <p class="panel-kicker">Best Upcoming Windows</p>
+                <h3 id="best-title">Finding options</h3>
+              </div>
+            </div>
+            <ol id="best-windows" class="window-list"></ol>
+          </article>
+
+          <article class="factors-panel panel">
+            <div class="panel-heading compact-heading">
+              <div>
+                <p class="panel-kicker">Why It Scores That Way</p>
+                <h3 id="factor-title">Activity fit</h3>
+              </div>
+            </div>
+            <div id="factor-bars" class="factor-bars"></div>
+            <div id="factor-notes" class="factor-notes"></div>
+          </article>
+        </section>
+
+        <section class="timeline-section panel" aria-label="Forty eight hour score timeline">
+          <div class="section-heading">
+            <div>
+              <p class="panel-kicker">48-Hour Score Map</p>
+              <h3 id="timeline-title">Hourly outdoor quality</h3>
+            </div>
+            <span id="source-badge" class="source-badge">Open-Meteo</span>
+          </div>
+          <div id="timeline" class="timeline-grid"></div>
+        </section>
+
+        <section class="lower-grid" aria-label="Supporting analysis">
+          <article class="panel">
+            <div class="section-heading">
+              <div>
+                <p class="panel-kicker">Activity Comparison</p>
+                <h3>Best fit by plan</h3>
+              </div>
+            </div>
+            <div id="fit-matrix" class="fit-matrix"></div>
+          </article>
+
+          <article class="panel">
+            <div class="section-heading">
+              <div>
+                <p class="panel-kicker">Daily Outlook</p>
+                <h3>Next three days</h3>
+              </div>
+            </div>
+            <div id="daily-outlook" class="daily-outlook"></div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
